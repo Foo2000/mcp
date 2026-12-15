@@ -225,12 +225,32 @@ const SEED_REF = 'abcdefghijklmnopqrst';
 
 type ProjectState = { project: Project; polls: number; seeded: boolean };
 type BranchState = { branch: Branch; polls: number; seeded: boolean };
+type MockAuthConfig = Partial<Schemas['AuthConfigResponse_Output']> & {
+  site_url: string | null;
+  uri_allow_list: string | null;
+};
 
 const projects = new Map<string, ProjectState>();
 /** Keyed by parent project ref. */
 const branches = new Map<string, BranchState[]>();
+/** Keyed by project ref. */
+const authConfigs = new Map<string, MockAuthConfig>();
 /** Advisor reads per category since the scenario last changed. */
 const advisorReads = new Map<IssueCategory, number>();
+
+function makeDefaultAuthConfig(): MockAuthConfig {
+  return {
+    site_url: 'http://localhost:3000',
+    uri_allow_list:
+      'http://localhost:3000/*,https://app.example.com/auth/callback',
+    disable_signup: false,
+    external_google_secret: 'mock-google-oauth-secret-do-not-expose',
+    hook_custom_access_token_secrets: 'v1,whsec_mock_secret_do_not_expose',
+    security_captcha_secret: 'mock-captcha-secret-do-not-expose',
+    sms_twilio_auth_token: 'mock-twilio-token-do-not-expose',
+    smtp_pass: 'mock-smtp-pass-do-not-expose',
+  };
+}
 
 function randomRef(): string {
   const letters = 'abcdefghijklmnopqrstuvwxyz';
@@ -263,6 +283,7 @@ function resetState() {
   advisorReads.clear();
   projects.clear();
   branches.clear();
+  authConfigs.clear();
   projects.set(SEED_REF, {
     seeded: true,
     polls: 0,
@@ -273,6 +294,7 @@ function resetState() {
       created_at: '2026-01-01T00:00:00.000Z',
     }),
   });
+  authConfigs.set(SEED_REF, makeDefaultAuthConfig());
   branches.set(SEED_REF, [
     {
       seeded: true,
@@ -546,6 +568,32 @@ route('POST', '/v1/projects/{ref}/database/query', ({ params }) => {
 });
 
 route('GET', '/v1/projects/{ref}/secrets', () => ({ body: [] }));
+
+route('GET', '/v1/projects/{ref}/config/auth', ({ params }) => {
+  const ref = params.ref!;
+  if (!projects.has(ref)) return notFound(`Project not found: ${ref}`);
+  let config = authConfigs.get(ref);
+  if (!config) {
+    config = makeDefaultAuthConfig();
+    authConfigs.set(ref, config);
+  }
+  return { body: config };
+});
+
+route('PATCH', '/v1/projects/{ref}/config/auth', ({ params, body }) => {
+  const ref = params.ref!;
+  if (!projects.has(ref)) return notFound(`Project not found: ${ref}`);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { status: 400, body: { message: 'Invalid request body' } };
+  }
+  const current = authConfigs.get(ref) ?? makeDefaultAuthConfig();
+  const next: MockAuthConfig = {
+    ...current,
+    ...(body as Partial<MockAuthConfig>),
+  };
+  authConfigs.set(ref, next);
+  return { body: next };
+});
 
 // Advisors, read by get_issues, show_issues and app_paginate_issues.
 
