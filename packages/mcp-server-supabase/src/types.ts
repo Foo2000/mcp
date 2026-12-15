@@ -43,6 +43,7 @@ export const CURRENT_FEATURE_GROUPS = [
   'functions',
   'branching',
   'storage',
+  'auth',
   'notebooks',
   'feedback',
 ] as const;

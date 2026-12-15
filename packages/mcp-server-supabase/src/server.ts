@@ -29,6 +29,7 @@ import { createContentApiClient } from './content-api/index.js';
 import type { SupabasePlatform } from './platform/types.js';
 import { getResources } from './resources/index.js';
 import { getAccountTools } from './tools/account-tools.js';
+import { getAuthTools } from './tools/auth-tools.js';
 import { getBranchingTools } from './tools/branching-tools.js';
 import {
   type ElicitationState,
@@ -126,7 +127,7 @@ export type SupabaseMcpServerOptions = {
 
   /**
    * Features to enable.
-   * Options: 'account', 'branching', 'database', 'debugging', 'development', 'docs', 'feedback', 'functions', 'notebooks', 'storage'
+   * Options: 'account', 'auth', 'branching', 'database', 'debugging', 'development', 'docs', 'feedback', 'functions', 'notebooks', 'storage'
    */
   features?: string[];
 
@@ -377,6 +378,7 @@ function buildSupabaseMcpServer(
         debugging,
         development,
         storage,
+        auth,
         branching,
         secrets,
         notebooks,
@@ -473,6 +475,10 @@ function buildSupabaseMcpServer(
 
       if (storage && enabledFeatures.has('storage')) {
         Object.assign(tools, getStorageTools({ storage, projectId, readOnly }));
+      }
+
+      if (auth && enabledFeatures.has('auth')) {
+        Object.assign(tools, getAuthTools({ auth, projectId, readOnly }));
       }
 
       if (notebooks && enabledFeatures.has('notebooks')) {

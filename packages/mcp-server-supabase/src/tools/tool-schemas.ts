@@ -1,6 +1,7 @@
 import type { z } from 'zod/v4';
 import { CURRENT_FEATURE_GROUPS, type FeatureGroup } from '../types.js';
 import { accountToolDefs } from './account-tools.js';
+import { authToolDefs } from './auth-tools.js';
 import { branchingToolDefs } from './branching-tools.js';
 import { databaseToolDefs } from './database-operation-tools.js';
 import { debuggingToolDefs } from './debugging-tools.js';
@@ -81,6 +82,7 @@ export const supabaseMcpToolSchemas = {
   ...defsToSchemas(edgeFunctionToolDefs),
   ...defsToSchemas(secretToolDefs),
   ...defsToSchemas(storageToolDefs),
+  ...defsToSchemas(authToolDefs),
   ...defsToSchemas(notebookToolDefs),
   ...defsToSchemas(feedbackToolDefs),
 } satisfies Record<string, SchemaEntry>;
@@ -119,6 +121,7 @@ const FEATURE_TOOL_MAP = {
   storage: Object.keys(
     storageToolDefs
   ) as readonly (keyof typeof storageToolDefs)[],
+  auth: Object.keys(authToolDefs) as readonly (keyof typeof authToolDefs)[],
   notebooks: Object.keys(
     notebookToolDefs
   ) as readonly (keyof typeof notebookToolDefs)[],
