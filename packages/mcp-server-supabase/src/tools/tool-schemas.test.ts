@@ -80,6 +80,21 @@ describe('createToolSchemas', () => {
       expectTypeOf(schemas).toHaveProperty('search_docs');
       expectTypeOf(schemas).not.toHaveProperty('execute_sql');
     });
+
+    test('auth feature respects readOnly and projectScoped', () => {
+      const schemas = createToolSchemas({
+        features: ['auth'],
+        projectScoped: true,
+        readOnly: true,
+      });
+
+      expect(Object.keys(schemas)).toEqual(['get_auth_url_config']);
+      expect(schemas.get_auth_url_config.inputSchema.shape).not.toHaveProperty(
+        'project_id'
+      );
+      expectTypeOf(schemas).toHaveProperty('get_auth_url_config');
+      expectTypeOf(schemas).not.toHaveProperty('update_auth_url_config');
+    });
   });
 
   describe('PROJECT_SCOPED_OVERRIDES completeness', () => {

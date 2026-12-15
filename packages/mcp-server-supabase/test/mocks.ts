@@ -33,6 +33,21 @@ export const COUNTRY_CODE = 'US';
 export const CLOSEST_REGION = 'us-east-2';
 export const NOTEBOOKS_PAGE_SIZE = 2;
 
+export const MOCK_AUTH_CONFIG_SECRETS = {
+  external_apple_secret: 'mock-apple-oauth-secret',
+  external_github_secret: 'mock-github-oauth-secret',
+  external_google_secret: 'mock-google-oauth-secret',
+  nimbus_oauth_client_secret: 'mock-nimbus-oauth-secret',
+  hook_custom_access_token_secrets: 'v1,whsec_mock_custom_access_token',
+  hook_send_email_secrets: 'v1,whsec_mock_send_email',
+  security_captcha_secret: 'mock-captcha-secret',
+  sms_messagebird_access_key: 'mock-messagebird-key',
+  sms_twilio_auth_token: 'mock-twilio-auth-token',
+  sms_vonage_api_secret: 'mock-vonage-api-secret',
+  smtp_pass: 'mock-smtp-password',
+  sms_test_otp: '15551234567=123456',
+} as const;
+
 const DEFAULT_USER_AGENT = `${MCP_SERVER_NAME}/${MCP_SERVER_VERSION} (${MCP_CLIENT_NAME}/${MCP_CLIENT_VERSION})`;
 let expectedManagementApiUserAgent: string | null = DEFAULT_USER_AGENT;
 
@@ -1034,6 +1049,46 @@ export const mockManagementApi = [
   ),
 
   /**
+   * Get auth config (includes secret fields matching AuthConfigResponse_Output)
+   */
+  http.get<{ ref: string }>(
+    `${API_URL}/v1/projects/:ref/config/auth`,
+    ({ params }) => {
+      const project = mockProjects.get(params.ref);
+      if (!project) {
+        return HttpResponse.json(
+          { message: 'Project not found' },
+          { status: 404 }
+        );
+      }
+
+      return HttpResponse.json(project.authConfig);
+    }
+  ),
+
+  /**
+   * Update auth config (returns full AuthConfigResponse_Output including secrets)
+   */
+  http.patch<{ ref: string }, Record<string, unknown>>(
+    `${API_URL}/v1/projects/:ref/config/auth`,
+    async ({ params, request }) => {
+      const project = mockProjects.get(params.ref);
+      if (!project) {
+        return HttpResponse.json(
+          { message: 'Project not found' },
+          { status: 404 }
+        );
+      }
+
+      const body = await request.json();
+      project.authConfigPatchBodies.push(body);
+      Object.assign(project.authConfig, body);
+
+      return HttpResponse.json(project.authConfig);
+    }
+  ),
+
+  /**
    * Create notebook
    */
   http.post<
@@ -1520,6 +1575,17 @@ export class MockProject {
   edge_functions = new Map<string, MockEdgeFunction>();
   storage_buckets = new Map<string, MockStorageBucket>();
   notebooks = new Map<string, MockNotebook>();
+  authConfig: Record<string, unknown> & {
+    site_url: string | null;
+    uri_allow_list: string | null;
+  } = {
+    site_url: 'http://localhost:3000',
+    uri_allow_list:
+      'http://localhost:3000/*, https://app.example.com/auth/callback',
+    disable_signup: false,
+    ...MOCK_AUTH_CONFIG_SECRETS,
+  };
+  authConfigPatchBodies: Array<Record<string, unknown>> = [];
   // The existing creation timer belongs to this project, not a global task list.
   creation?: Promise<void>;
 

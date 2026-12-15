@@ -105,6 +105,7 @@ describe('tools', () => {
         'functions',
         'branching',
         'storage',
+        'auth',
         'notebooks',
         'feedback',
       ],
@@ -192,6 +193,7 @@ describe('tools', () => {
         'functions',
         'branching',
         'storage',
+        'auth',
         'notebooks',
       ],
     });
@@ -200,11 +202,13 @@ describe('tools', () => {
     const toolNames = tools.map((tool) => tool.name);
 
     expect(toolNames).toContain('execute_sql');
+    expect(toolNames).toContain('get_auth_url_config');
     expect(toolNames).not.toContain('apply_migration');
     expect(toolNames).not.toContain('deploy_edge_function');
     expect(toolNames).not.toContain('create_branch');
     expect(toolNames).not.toContain('delete_branch');
     expect(toolNames).not.toContain('update_storage_config');
+    expect(toolNames).not.toContain('update_auth_url_config');
 
     expect(
       tools
@@ -468,6 +472,20 @@ describe('feature groups', () => {
       'list_storage_buckets',
       'get_storage_config',
       'update_storage_config',
+    ]);
+  });
+
+  test('auth tools', async () => {
+    const { client } = await setup({
+      features: ['auth'],
+    });
+
+    const { tools } = await client.listTools();
+    const toolNames = tools.map((tool) => tool.name);
+
+    expect(toolNames).toEqual([
+      'get_auth_url_config',
+      'update_auth_url_config',
     ]);
   });
 

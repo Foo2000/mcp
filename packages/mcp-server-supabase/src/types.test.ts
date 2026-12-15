@@ -12,6 +12,7 @@ describe('featureGroupsSchema', () => {
       'functions',
       'branching',
       'storage',
+      'auth',
     ];
 
     for (const feature of validFeatures) {
