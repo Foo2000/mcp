@@ -23,6 +23,16 @@ export const storageConfigSchema = z.object({
   }),
 });
 
+export const authUrlConfigSchema = z.object({
+  site_url: z.string().nullable(),
+  redirect_urls: z.array(z.string()),
+});
+
+export const updateAuthUrlConfigOptionsSchema = z.object({
+  site_url: z.string().optional(),
+  redirect_urls: z.array(z.string()).optional(),
+});
+
 export const organizationSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -360,6 +370,10 @@ export type GenerateTypescriptTypesResult = z.infer<
 
 export type StorageConfig = z.infer<typeof storageConfigSchema>;
 export type StorageBucket = z.infer<typeof storageBucketSchema>;
+export type AuthUrlConfig = z.infer<typeof authUrlConfigSchema>;
+export type UpdateAuthUrlConfigOptions = z.infer<
+  typeof updateAuthUrlConfigOptionsSchema
+>;
 
 export type NotebookCell = z.infer<typeof notebookCellSchema>;
 export type CreateNotebookOptions = z.infer<typeof createNotebookOptionsSchema>;
@@ -459,6 +473,14 @@ export type StorageOperations = {
   listAllBuckets(projectId: string): Promise<StorageBucket[]>;
 };
 
+export type AuthOperations = {
+  getAuthUrlConfig(projectId: string): Promise<AuthUrlConfig>;
+  updateAuthUrlConfig(
+    projectId: string,
+    options: UpdateAuthUrlConfigOptions
+  ): Promise<AuthUrlConfig>;
+};
+
 export type BranchingOperations = {
   listBranches(projectId: string): Promise<Branch[]>;
   createBranch(
@@ -513,6 +535,7 @@ export type SupabasePlatform = {
   debugging?: DebuggingOperations;
   development?: DevelopmentOperations;
   storage?: StorageOperations;
+  auth?: AuthOperations;
   branching?: BranchingOperations;
   secrets?: SecretOperations;
   notebooks?: NotebookOperations;

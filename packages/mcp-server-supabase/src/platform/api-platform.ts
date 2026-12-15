@@ -35,10 +35,13 @@ import {
   getLogsOptionsSchema,
   queryLogsOptionsSchema,
   resetBranchOptionsSchema,
+  updateAuthUrlConfigOptionsSchema,
   type AccountOperations,
   type ApiKey,
   type ApiKeyType,
   type ApplyMigrationOptions,
+  type AuthOperations,
+  type AuthUrlConfig,
   type BranchingOperations,
   type CreateBranchOptions,
   type CreateProjectOptions,
@@ -60,6 +63,7 @@ import {
   type StorageConfig,
   type StorageOperations,
   type SupabasePlatform,
+  type UpdateAuthUrlConfigOptions,
 } from './index.js';
 
 const { version } = packageJson;
@@ -878,6 +882,57 @@ export function createSupabaseApiPlatform(
     },
   };
 
+  const auth: AuthOperations = {
+    async getAuthUrlConfig(projectId: string) {
+      const response = await managementApiClient.GET(
+        '/v1/projects/{ref}/config/auth',
+        {
+          params: {
+            path: {
+              ref: projectId,
+            },
+          },
+        }
+      );
+
+      assertSuccess(response, 'Failed to get auth URL config');
+
+      return projectAuthUrlConfig(response.data);
+    },
+
+    async updateAuthUrlConfig(
+      projectId: string,
+      options: UpdateAuthUrlConfigOptions
+    ) {
+      const { site_url, redirect_urls } =
+        updateAuthUrlConfigOptionsSchema.parse(options);
+
+      const body: { site_url?: string; uri_allow_list?: string } = {};
+      if (site_url !== undefined) {
+        body.site_url = site_url;
+      }
+      if (redirect_urls !== undefined) {
+        body.uri_allow_list = redirect_urls.join(',');
+      }
+
+      const response = await managementApiClient.PATCH(
+        '/v1/projects/{ref}/config/auth',
+        {
+          params: {
+            path: {
+              ref: projectId,
+            },
+          },
+          body,
+        }
+      );
+
+      assertSuccess(response, 'Failed to update auth URL config');
+
+      return projectAuthUrlConfig(response.data);
+    },
+  };
+
   const secrets: SecretOperations = {
     async getUpdatedAt(projectId: string, name: string) {
       const response = await managementApiClient.GET(
@@ -1007,6 +1062,7 @@ export function createSupabaseApiPlatform(
     functions,
     branching,
     storage,
+    auth,
     secrets,
     notebooks,
     feedback: createFeedbackOperations({
@@ -1042,6 +1098,27 @@ function getNextNotebooksCursor(next: string | null | undefined) {
 
   const url = new URL(next, 'https://supabase.com');
   return url.searchParams.get('page[after]') ?? undefined;
+}
+
+function parseUriAllowList(uriAllowList: string | null): string[] {
+  if (!uriAllowList) {
+    return [];
+  }
+
+  return uriAllowList
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+}
+
+function projectAuthUrlConfig(data: {
+  site_url: string | null;
+  uri_allow_list: string | null;
+}): AuthUrlConfig {
+  return {
+    site_url: data.site_url ?? null,
+    redirect_urls: parseUriAllowList(data.uri_allow_list),
+  };
 }
 
 function getProjectDomain(apiHostname: string) {
